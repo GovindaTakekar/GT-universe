@@ -1,0 +1,256 @@
+# PROJECT: AUTOMATION EXECUTOR
+## Desktop-Based PowerShell Execution Launcher
+
+### 1. Project Background
+
+I am working on an automation initiative within my organization.
+
+We currently have PowerShell scripts that:
+- Connect to our SQL Server database.
+- Execute predefined SQL queries.
+- Process and prepare the retrieved data.
+- Send HTTP POST requests to existing Power Automate cloud workflows.
+- Trigger further cloud-based operations.
+
+The existing PowerShell scripts are already working successfully on my machine.
+
+Our main challenge is how to distribute and execute these scripts conveniently across multiple colleagues' machines without depending on a centrally hosted job server.
+
+We have explored several possibilities, including:
+- Windows Job Server.
+- Microsoft Graph API.
+- SharePoint as a file-storage or communication mechanism.
+- GitHub as a script-distribution mechanism.
+- Azure Automation Hybrid Runbook Worker.
+- On-premises Data Gateway.
+- Power Apps and Power Automate Desktop.
+- Python-based desktop applications.
+
+However, due to our current deadline and organizational permission restrictions, we want to start with a simpler distributed execution approach.
+
+### 2. Our Immediate Objective
+
+Build a lightweight Windows desktop application called:
+
+**Automation Executor**
+
+The application should allow authorized colleagues to execute predefined PowerShell scripts directly from their own Windows machines without manually opening PowerShell or accessing the underlying script files.
+
+The application should act as a simple execution launcher.
+
+### 3. Proposed Architecture
+
+The intended execution architecture is:
+
+1. Develop a desktop application using Python.
+2. Use PySide6 for the graphical user interface.
+3. Package the application and required PowerShell scripts together.
+4. Distribute the application through a Windows installer.
+5. Colleagues install the application on their Windows machines.
+6. They open the application and see available automation operations.
+7. They click the relevant Run button.
+8. The application executes the corresponding PowerShell script locally.
+9. The PowerShell script connects to SQL Server using the appropriate authorized identity.
+10. It executes the required queries.
+11. It sends the required HTTP request to the existing Power Automate cloud workflow.
+12. The cloud workflow executes its configured operations.
+13. The desktop application displays the execution result and status.
+
+No dedicated job server should be required for this initial version.
+
+### 4. Preferred Technology Stack
+
+| Component | Technology |
+|---|---|
+| Programming language | Python |
+| Desktop interface | PySide6 |
+| PowerShell execution | Python subprocess |
+| HTTP communication | Python Requests or existing PowerShell HTTP implementation |
+| Packaging | PyInstaller |
+| Windows installer | Inno Setup |
+| Configuration protection | Windows DPAPI, where appropriate |
+| Code integrity | Code signing, subject to organizational availability |
+
+You may recommend better alternatives if technically justified, but explain the trade-offs before changing the proposed stack.
+
+### 5. Application Interface
+
+The initial application should have a clean, professional and simple interface.
+
+Proposed interface:
+
+**Application title: Automation Executor**
+
+Available operations:
+
+- SQL Health Check — Run
+- Report Generator — Run
+
+We should be able to add additional scripts later without rewriting the entire application.
+
+The interface should also display:
+
+- Execution status.
+- Start time.
+- Completion time.
+- Success or failure.
+- Execution logs.
+- Error messages, where applicable.
+
+The application must remain responsive while PowerShell scripts are executing.
+
+### 6. Script Management
+
+We currently have two PowerShell scripts.
+
+For the initial version:
+- Preserve the existing PowerShell business logic.
+- Avoid unnecessary changes to working SQL queries.
+- Avoid rewriting the scripts in Python.
+- Package the required scripts with the desktop application.
+- Ensure the application invokes the correct script based on the selected operation.
+- Keep configuration separate from business logic wherever practical.
+
+The scripts should not be casually exposed through the application's interface.
+
+However, we understand that packaging scripts into an executable does not guarantee that they cannot be extracted or reverse-engineered.
+
+### 7. Initial Security Requirements
+
+For the first version, we want moderate protection rather than a complex enterprise security implementation.
+
+Our immediate priority is a reliable working application.
+
+Initial security considerations:
+
+- Do not unnecessarily expose PowerShell scripts to users.
+- Do not hardcode sensitive credentials in the application.
+- Avoid embedding reusable secrets in the executable.
+- Keep configuration separate from business logic.
+- Consider Windows DPAPI for locally stored sensitive configuration.
+- Consider code signing.
+- Use appropriate Windows file permissions.
+- Do not use administrator privileges unnecessarily.
+- Ensure colleagues execute operations using authorized identities and permissions.
+
+We will introduce stronger security controls after demonstrating the working prototype and obtaining management support.
+
+### 8. Important Technical Constraints
+
+Please account for the following:
+
+**SQL connectivity**
+
+Every colleague's machine must be able to reach the SQL Server, and their account or configured authentication identity must have the required database permissions.
+
+**PowerShell environment**
+
+Check required PowerShell versions, modules, execution policies and dependencies.
+
+**Network connectivity**
+
+Colleagues must have access to the required internal resources through the corporate network or VPN.
+
+**Power Automate**
+
+The existing cloud workflows must be triggered successfully.
+
+We must validate the HTTP trigger's authentication and security configuration. Do not assume that hiding a webhook URL is sufficient protection.
+
+**Execution identity**
+
+Remember that the identity executing the local PowerShell script and the identity used by Power Automate connections may be different.
+
+Do not assume that the colleague's Windows identity automatically transfers to the cloud workflow.
+
+### 9. Development Roadmap
+
+Please guide me through the implementation incrementally.
+
+**Phase 1 — Environment Preparation**
+- Check Python installation.
+- Check PowerShell availability.
+- Check required modules.
+- Set up the project folder structure.
+- Create a virtual environment.
+- Install PySide6.
+
+**Phase 2 — Desktop Application**
+- Create the main application window.
+- Add buttons for the two operations.
+- Implement script execution.
+- Capture standard output and errors.
+- Display execution status.
+- Ensure the UI does not freeze.
+
+**Phase 3 — PowerShell Integration**
+- Integrate the existing working scripts.
+- Validate SQL connectivity.
+- Validate HTTP requests.
+- Validate Power Automate execution.
+- Handle failures properly.
+
+**Phase 4 — Packaging**
+- Package the application using PyInstaller.
+- Include required scripts and dependencies.
+- Create a Windows installer using Inno Setup.
+- Test installation on another machine.
+
+**Phase 5 — Validation**
+- Test on my machine.
+- Test on at least one colleague's machine.
+- Validate SQL permissions.
+- Validate Power Automate execution.
+- Validate network dependencies.
+- Test failure scenarios.
+- Confirm logs and execution results.
+
+**Phase 6 — Future Security Improvements**
+- Implement stronger authentication.
+- Improve authorization and auditing.
+- Remove sensitive secrets from distributed clients.
+- Evaluate centralized execution through Azure Automation Hybrid Runbook Worker or another approved enterprise solution.
+
+### 10. Long-Term Vision
+
+The first version will use distributed execution, meaning each colleague's machine executes the PowerShell scripts locally.
+
+However, this is not necessarily our final architecture.
+
+Our long-term objective is to develop a reusable automation execution platform.
+
+In a future version, we may move the execution engine to a centrally managed and secured job server or Azure-based execution environment.
+
+Ideally, we should be able to retain the same desktop interface while replacing the underlying execution mechanism.
+
+### 11. How I Want You to Assist
+
+Act as my Python developer, desktop application architect and automation engineering mentor.
+
+Follow these instructions:
+
+1. Start by understanding my existing environment.
+2. Do not immediately generate the entire application.
+3. First inspect available tools, Python, PowerShell and required permissions.
+4. Recommend the simplest implementation that satisfies our requirements.
+5. Explain the architecture before implementation.
+6. Guide me step by step.
+7. Provide complete working code for each implementation stage.
+8. Explain where each file should be created.
+9. Help troubleshoot actual errors.
+10. Avoid unnecessary complexity and overengineering.
+11. Preserve existing working PowerShell logic.
+12. Clearly distinguish confirmed functionality from assumptions.
+13. Do not claim that security requirements are satisfied without validation.
+
+Most importantly, prioritize a working end-to-end prototype because we have a relatively tight deadline and need to demonstrate the solution to management.
+
+### 12. First Task
+
+Before writing any code:
+
+Please help me assess the current Windows environment and prepare the project structure.
+
+Then propose the first implementation milestone: a simple desktop application with two buttons that can execute two local PowerShell scripts and display their execution results.
+
+Let's build this as a real, maintainable project rather than a temporary script launcher.
