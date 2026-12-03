@@ -1,0 +1,323 @@
+PROJECT: DHC TEAMS-BASED AUTOMATED WORKFLOW
+
+Implementation and Proof of Concept — Power Automate
+
+Act as a Senior Microsoft Power Platform Architect, Power Automate Developer, Microsoft Teams Integration Specialist and RPA Solution Architect.
+
+I want you to help me redesign an existing Daily Health Check (DHC) automation workflow to allow colleagues without Power Automate Premium licenses to initiate DHC execution through Microsoft Teams.
+
+This is an implementation task, not just an architectural discussion. First analyse the existing solution, then propose and implement the changes incrementally.
+
+1. Existing Environment
+
+I currently have:
+
+- Microsoft 365 account.
+- Power Automate Premium user license.
+- Power Automate Desktop installed on my office machine.
+- A registered machine in Power Automate.
+- An existing PowerShell Desktop Flow that executes DHC operations.
+- Microsoft Teams access.
+- Microsoft 365 users who do not have Power Automate Premium licenses.
+
+The desktop flow currently needs to execute on my own office machine using my attended Windows session.
+
+In the future, I may request management approval to move this execution to a dedicated job server.
+
+2. Existing DHC Workflow
+
+I have already created a cloud flow called:
+
+DHC Teams PowerShell POC - Cloud
+
+Its current architecture is:
+
+1. Manual trigger / Adaptive Card.
+2. Get Invoking User Profile.
+3. Check DHC Confirmation.
+4. If True:
+   - Prepare PAD Input Values.
+   - Run DHC PowerShell Desktop Flow.
+   - Check Desktop Flow Result.
+   - Parse Successful Result JSON.
+   - Post DHC Completion Message.
+5. If False:
+   - Post cancellation message in Teams.
+
+The Adaptive Card currently collects the following information:
+
+- DHC performed by.
+- IAM portal availability:
+  - Accessible
+  - Not Accessible
+  - Not Checked
+- Average IAM portal response time in seconds.
+- Portal functional-test result:
+  - Passed
+  - Failed
+  - Not Checked
+- Portal remarks.
+- Open production incidents.
+- Open production service requests.
+- Confirmation:
+  - Yes, run DHC.
+  - No, cancel.
+
+I want to preserve this existing business logic and Adaptive Card fields.
+
+3. Main Objective
+
+Replace the current manual-trigger mechanism with an automated Teams-based trigger.
+
+The objective is to allow colleagues without Premium licenses to initiate the DHC process without requiring a Process license, provided Microsoft's licensing rules permit the proposed architecture.
+
+My Premium account should own the automated cloud flow and use its configured Premium connections.
+
+Do not assume that changing the trigger automatically makes every component licensing-compliant. Validate all relevant licensing requirements.
+
+4. Proposed Architecture — Option A
+
+Build the following architecture:
+
+Flow 1: DHC Teams Listener — Automated Cloud Flow
+
+Trigger:
+
+Microsoft Teams — When a new channel message is added.
+
+Expected behaviour:
+
+1. Monitor a dedicated DHC Teams channel.
+
+2. Detect new root-level channel messages.
+
+3. Check whether the message contains the agreed command:
+   
+   DHC RUN
+
+4. Ignore unrelated messages.
+
+5. Capture the message sender's identity.
+
+6. Retrieve the sender's user profile if necessary.
+
+7. Validate that the sender is an authorised DHC operator.
+
+8. Generate a unique DHC execution/request ID.
+
+9. Send an Adaptive Card privately to the requesting colleague.
+
+10. Wait for the colleague to complete the form.
+
+11. Validate all submitted values.
+
+12. If the user confirms execution, initiate the DHC execution logic.
+
+13. If the user cancels, terminate gracefully.
+
+14. Notify the requesting colleague of the result.
+
+Important: The channel-message trigger only detects root-level messages, not replies. Account for its polling interval.
+
+Flow 2: DHC Execution Engine
+
+Investigate the best implementation approach.
+
+Preferred approach:
+
+Keep the execution logic inside the same automated cloud flow initially, if technically practical.
+
+Alternatively, use a solution-aware child flow if it provides a better design.
+
+The execution engine must:
+
+1. Receive the Adaptive Card values.
+2. Prepare PAD input parameters.
+3. Invoke the existing DHC PowerShell Desktop Flow.
+4. Use my existing desktop-flow connection.
+5. Execute on my registered office machine.
+6. Wait for execution completion.
+7. Retrieve the desktop-flow output.
+8. Validate the returned result.
+9. Parse successful JSON.
+10. Handle execution failures.
+11. Send the final DHC report to the requesting colleague.
+
+Do not recreate the PowerShell logic unnecessarily.
+
+Reuse the existing desktop flow and its input/output parameters wherever possible.
+
+5. Licensing Requirements — Critical
+
+Investigate and validate the following:
+
+1. Whether an automated cloud flow using Premium connectors executes under the flow owner's license.
+2. Whether colleagues who trigger it through Teams need Premium licenses.
+3. Whether the Microsoft Teams connector is Standard.
+4. Whether my Premium license covers the Premium cloud connectors in the automated flow.
+5. Whether the Run a Desktop Flow action has additional licensing requirements.
+6. Whether attended PAD execution is supported through this architecture without a Process license.
+7. Whether any additional environment, DLP or tenant restrictions apply.
+
+Use current official Microsoft documentation.
+
+Clearly distinguish:
+
+- Cloud flow licensing.
+- Premium connector licensing.
+- Desktop flow licensing.
+- Attended RPA licensing.
+- Unattended RPA licensing.
+
+Do not recommend purchasing a Process license unless it is genuinely required.
+
+6. Desktop Execution and Concurrency
+
+My office machine is the execution machine.
+
+Consider:
+
+- Machine registration.
+- Desktop flow connection.
+- Windows interactive session.
+- Attended execution.
+- Machine availability.
+- Network connectivity.
+- Execution timeout.
+- Failed or interrupted runs.
+
+Initially, configure the system to allow only one DHC execution at a time.
+
+If multiple colleagues submit DHC requests simultaneously:
+
+- Prevent overlapping PAD executions.
+- Queue requests or reject additional requests with an appropriate notification.
+- Avoid losing submitted DHC information.
+
+7. Error Handling and Security
+
+Implement appropriate controls:
+
+- Only authorised employees can initiate DHC.
+- Validate the actual Teams sender identity.
+- Ignore messages from unauthorised users.
+- Avoid duplicate executions from repeated messages.
+- Validate all Adaptive Card inputs.
+- Maintain execution IDs.
+- Record execution timestamps.
+- Handle PAD connection failures.
+- Handle machine unavailability.
+- Handle PowerShell errors.
+- Handle invalid JSON responses.
+- Notify the requester of success or failure.
+
+Never expose Premium connection credentials or sensitive execution details in Teams messages.
+
+8. Implementation Approach
+
+Work incrementally.
+
+Phase 1 — Discovery
+
+Inspect the existing DHC cloud flow and desktop flow.
+
+Identify:
+
+- Existing connections.
+- Trigger type.
+- Premium connectors.
+- PAD inputs and outputs.
+- Existing Adaptive Card JSON.
+- Existing PowerShell execution logic.
+- Existing error-handling conditions.
+
+Do not modify the existing production flow.
+
+Phase 2 — Proof of Concept
+
+Create a separate automated cloud flow.
+
+Initially implement:
+
+1. Teams channel message trigger.
+2. DHC RUN keyword validation.
+3. Sender identification.
+4. Adaptive Card collection.
+5. Confirmation handling.
+6. A simple test action using a Premium connector.
+
+Test using an account without Premium licensing.
+
+Phase 3 — PAD Integration
+
+Connect the new automated flow to the existing DHC Desktop Flow.
+
+Test actual execution on my office machine.
+
+Phase 4 — Full DHC Integration
+
+Migrate the existing DHC execution logic.
+
+Preserve the current Adaptive Card fields and JSON structure wherever possible.
+
+Phase 5 — Testing
+
+Test:
+
+- Authorised user.
+- Unauthorised user.
+- Invalid command.
+- Cancelled DHC.
+- Successful DHC.
+- Failed PAD execution.
+- Machine unavailable.
+- Multiple simultaneous requests.
+- Duplicate Teams messages.
+- Colleague without Premium license.
+
+Phase 6 — Documentation
+
+Produce:
+
+- Final architecture diagram.
+- Cloud flow configuration.
+- Desktop flow connection configuration.
+- Licensing explanation.
+- Testing evidence.
+- Troubleshooting guide.
+- Future migration plan to a dedicated job server.
+
+9. Important Working Instructions
+
+Follow these instructions throughout the project:
+
+1. Do not immediately rebuild the entire workflow.
+2. First understand the existing implementation.
+3. Provide exact Power Automate action names.
+4. Explain the configuration of each action.
+5. Provide expressions and JSON where necessary.
+6. Explain how to configure dynamic content.
+7. Explain how to test each stage.
+8. Prefer standard connectors wherever possible.
+9. Reuse my existing PowerShell Desktop Flow.
+10. Do not make assumptions about licensing or tenant permissions.
+11. Identify any dependency on administrator permissions.
+12. Ask me for screenshots or configuration details when required.
+
+I want practical, step-by-step implementation guidance.
+
+10. Expected Outcome
+
+A colleague should be able to:
+
+1. Open the designated DHC Teams channel.
+2. Post "DHC RUN".
+3. Receive an Adaptive Card privately.
+4. Fill in the DHC information.
+5. Confirm execution.
+6. Have my automated cloud flow invoke the existing PowerShell Desktop Flow on my office machine.
+7. Receive the final DHC completion notification.
+
+The solution should work without requiring each colleague to purchase a Power Automate Premium license, subject to Microsoft's licensing rules.
+
+Start with Phase 1: Analyse the proposed architecture and existing DHC workflow. Do not start implementing until the licensing and technical feasibility have been established.
